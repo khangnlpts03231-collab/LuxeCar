@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Phụ trách: Nguyễn Quang Khải. -->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.0">
+  <display-name>LuxeMotor</display-name>
+  <context-param><param-name>contactPhone</param-name><param-value>02800000321</param-value></context-param>
+  <context-param><param-name>contactAddress</param-name><param-value>Khu đô thị Phú Mỹ Hưng, TP. Hồ Chí Minh</param-value></context-param>
+  <context-param><param-name>contactHours</param-name><param-value>Thứ Hai – Chủ nhật, 08:30–18:00</param-value></context-param>
+  <!-- Google Client ID do nhóm điền; QR được tạo cục bộ, không gọi dịch vụ ngân hàng. -->
+  <context-param>
+	    <param-name>googleClientId</param-name>
+	    <param-value>291523253638-vd5fjauvjqv8m9v2q16l633159huagar.apps.googleusercontent.com</param-value>
+	</context-param>  
+  <context-param><param-name>bankBin</param-name><param-value>970423</param-value></context-param>
+  <context-param><param-name>bankName</param-name><param-value>TPBank</param-value></context-param>
+  <context-param><param-name>bankAccount</param-name><param-value>10004575881</param-value></context-param>
+  <context-param><param-name>bankOwner</param-name><param-value>NGUYEN LAM PHU KHANG</param-value></context-param>
+  <filter><filter-name>access</filter-name><filter-class>vn.luxe.filter.AuthFilter</filter-class></filter>
+  <filter-mapping><filter-name>access</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+  <session-config><session-timeout>30</session-timeout><cookie-config><http-only>true</http-only></cookie-config><tracking-mode>COOKIE</tracking-mode></session-config>
+  <welcome-file-list><welcome-file>home</welcome-file></welcome-file-list>
+  <jsp-config><jsp-property-group>
+    <url-pattern>*.jsp</url-pattern><page-encoding>UTF-8</page-encoding><scripting-invalid>true</scripting-invalid>
+    <include-prelude>/WEB-INF/tags.jspf</include-prelude><default-content-type>text/html; charset=UTF-8</default-content-type>
+  </jsp-property-group></jsp-config>
+</web-app>
