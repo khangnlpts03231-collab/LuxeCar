@@ -1,16 +1,23 @@
+// Phụ trách: Nguyễn Thành Đạt.
 package vn.luxe.model;
 
-// DTO lưu người đang đăng nhập; không tạo bảng Account chung.
 public class User {
   private final int id;
-  private final String email, fullName, role, passwordHash;
+  private final String email;
+  private final String fullName;
+  private final String role;
+  private final String avatar;
 
-  public User(int id, String email, String fullName, String role, String passwordHash) {
+  public User(int id, String email, String fullName, String role) {
+    this(id, email, fullName, role, null);
+  }
+
+  public User(int id, String email, String fullName, String role, String avatar) {
     this.id = id;
     this.email = email;
     this.fullName = fullName;
     this.role = role;
-    this.passwordHash = passwordHash;
+    this.avatar = avatar;
   }
 
   public int getId() {
@@ -29,7 +36,7 @@ public class User {
     return role;
   }
 
-  public String getPasswordHash() {
-    return passwordHash;
+  public String getAvatar() {
+    return avatar;
   }
 }
