@@ -1,57 +1,26 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" import="vn.luxe.util.*,vn.luxe.model.*,java.util.*" %>
-<% String base=request.getContextPath(); User currentUser=AuthUtil.getUser(request); %>
-<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LuxeMotor — The art of automotive</title>
-<link rel="stylesheet" href="<%=base%>/assets/style.css">
-</head>
-<body>
-<header class="header">
-<a class="identity" href="<%=base%>/home">
-<span class="monogram">LM</span>
-<span>LUXEMOTOR<small>THE ART OF AUTOMOTIVE</small>
-</span>
-</a>
-<nav aria-label="Điều hướng chính">
-<a href="<%=base%>/home#collection">Bộ sưu tập</a>
-<a href="<%=base%>/home#story">Về LuxeMotor</a>
-<a href="<%=base%>/home#experience">Không gian trải nghiệm</a>
-</nav>
-<a class="login-link" href="<%=base%>/<%=currentUser==null?"login":currentUser.getRole()+"/home"%>">
-<%=currentUser==null?"Đăng nhập":ParamUtil.html(currentUser.getFullName())%> ↗</a>
-</header>
-<main class="portal">
-<p class="eyebrow">
-<%=currentUser.getRole().equals("manager")?"KHU VỰC QUẢN LÝ":currentUser.getRole().equals("employee")?"KHU VỰC NHÂN VIÊN":"TÀI KHOẢN KHÁCH HÀNG"%>
-</p>
-<h1>Xin chào,<br>
-<em>
-<%=ParamUtil.html(currentUser.getFullName())%>.</em>
-</h1>
-<p>
-<%=ParamUtil.html(currentUser.getEmail())%>
-</p>
-<p class="muted">Bạn đã đăng nhập thành công. Chọn một khu vực bên dưới để tiếp tục.</p>
-<div class="portal-actions">
-<a class="button dark" href="<%=base%>/home">Khám phá bộ sưu tập ↗</a>
-<% if(AuthUtil.isManager(request)){ %>
-<a class="button outline" href="<%=base%>/manager/categories">Quản lý danh mục ↗</a>
-<a class="text-link" href="<%=base%>/employee/home">Khu vực nhân viên ↗</a>
-<% } %>
-</div>
-<form method="post" action="<%=base%>/logout">
-<input type="hidden" name="csrf" value="<%=AuthUtil.csrf(request)%>">
-<button class="text-link logout">Đăng xuất ↗</button>
-</form>
-</main>
-<footer>
-<a class="wordmark" href="<%=base%>/home">LUXEMOTOR</a>
-<p>Đam mê chuyển động. Dấu ấn của riêng bạn.</p>
-<small>Dự án học tập • <a href="<%=base%>/credits.html">Nguồn ảnh và giấy phép ↗</a>
-</small>
-</footer>
-</body>
-</html>
+<%@ page pageEncoding="UTF-8" %>
+<!-- Phụ trách: Nguyễn Lâm Phú Khang. -->
+<jsp:include page="header.jsp"><jsp:param name="title" value="Tổng quan"/></jsp:include>
+<section class="wrap work overview">
+  <div class="dashboard-cover"><p class="eyebrow">${user.role=='manager'?'Điều hành showroom':user.role=='employee'?'Không gian nhân viên':'Tài khoản khách hàng'}</p>
+  <h1>Xin chào, <c:out value="${user.fullName}"/></h1>
+    <c:choose><c:when test="${user.role=='manager'}"><a href="${base}/manager/reports">Xem báo cáo ↗</a></c:when>
+    <c:when test="${user.role=='employee'}"><a href="${base}/employee/bills">Mở hóa đơn phụ trách ↗</a></c:when>
+    <c:otherwise><a href="${base}/customer/bills">Lịch sử mua hàng ↗</a></c:otherwise></c:choose></div>
+  <c:set var="billPath" value="${user.role=='customer'?'customer':'employee'}/bills"/>
+  <div class="metric-row">
+    <div><span>${user.role=='customer'?'Hóa đơn của tôi':user.role=='manager'?'Hóa đơn toàn showroom':'Hóa đơn phụ trách'}</span><b>${billCount}</b></div>
+    <div><span>Đang bàn giao</span><b>${pending}</b></div>
+  </div>
+  <div class="section-intro"><h2>Hóa đơn gần đây</h2><a href="${base}/${billPath}">Xem tất cả ↗</a></div>
+  <c:if test="${empty recent}"><p>Bạn chưa có hóa đơn. <c:if test="${user.role=='customer'}"><a href="${base}/catalog">Khám phá bộ sưu tập xe</a></c:if></p></c:if>
+  <c:forEach var="b" items="${recent}">
+    <a class="recent-bill" href="${base}/${billPath}?id=${b.id}">
+      <span class="bill-ref">#${b.id}</span>
+      <strong><c:out value="${b.brand}"/> <c:out value="${b.vehicle}"/></strong>
+      <span class="status-chip">${b.statusLabel}</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  </c:forEach>
+</section>
+<jsp:include page="footer.jsp"/>
