@@ -1,77 +1,99 @@
+// Phụ trách: Hoàng Gia Khiêm.
 package vn.luxe.servlet;
 
-import jakarta.servlet.*;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.Locale;
-import vn.luxe.dao.UserDAO;
+import java.util.UUID;
 import vn.luxe.model.User;
-import vn.luxe.util.*;
+import vn.luxe.service.AuthService;
+import vn.luxe.util.AuthUtil;
+import vn.luxe.util.ParamUtil;
 
 @WebServlet({"/login", "/register", "/logout"})
-public class AuthServlet extends HttpServlet {
-  private final UserDAO dao = new UserDAO();
+public class AuthServlet extends WebServletBase {
+  private final AuthService authService = new AuthService();
 
-  protected void doGet(HttpServletRequest r, HttpServletResponse s)
+  @Override
+  protected void doGet(HttpServletRequest request, HttpServletResponse response)
       throws ServletException, IOException {
-    if (r.getServletPath().equals("/logout")) {
-      s.sendError(405);
+    String path = request.getServletPath();
+    if ("/logout".equals(path)) {
+      response.sendError(405);
       return;
     }
-    r.setAttribute("register", r.getServletPath().equals("/register"));
-    r.getRequestDispatcher("/WEB-INF/views/auth.jsp").forward(r, s);
+    request.setAttribute("signUp", "/register".equals(path));
+    request.setAttribute("googleClientId", GoogleServlet.clientId(getServletContext()));
+    if (request.getSession().getAttribute("googleNonce") == null) {
+      request.getSession().setAttribute("googleNonce", UUID.randomUUID().toString());
+    }
+    String variant = ParamUtil.text(request, "variant");
+    if (variant.matches("[0-9]{1,9}")) {
+      request.getSession().setAttribute("buyAfterGoogle", "/customer/checkout?variant=" + variant);
+    }
+    view(request, response, "auth");
   }
 
-  protected void doPost(HttpServletRequest r, HttpServletResponse s)
+  @Override
+  protected void doPost(HttpServletRequest request, HttpServletResponse response)
       throws ServletException, IOException {
-    if (r.getServletPath().equals("/logout")) {
-      AuthUtil.clear(r);
-      s.sendRedirect(r.getContextPath() + "/home");
+    String path = request.getServletPath();
+    if ("/logout".equals(path)) {
+      request.getSession().invalidate();
+      go(request, response, "/home");
       return;
     }
-    boolean register = r.getServletPath().equals("/register");
-    String email = ParamUtil.getString(r, "email").toLowerCase(Locale.ROOT);
-    String password = r.getParameter("password");
-    if (password == null) password = "";
     try {
-      if (!email.matches("^[^\\s@]+@[^\\s@]+[.][^\\s@]+$") || email.length() > 100)
-        throw new IllegalArgumentException("Email không hợp lệ.");
-      if (register) {
-        String name = ParamUtil.getString(r, "name"), phone = ParamUtil.getString(r, "phone");
-        if (name.length() < 2 || name.length() > 100)
-          throw new IllegalArgumentException("Họ tên cần từ 2 đến 100 ký tự.");
-        if (!phone.matches("0[0-9]{9}"))
-          throw new IllegalArgumentException("Số điện thoại cần 10 chữ số, bắt đầu bằng 0.");
-        if (password.length() < 8 || password.length() > 72)
-          throw new IllegalArgumentException("Mật khẩu cần từ 8 đến 72 ký tự.");
-        if (!password.equals(r.getParameter("confirm")))
-          throw new IllegalArgumentException("Mật khẩu nhập lại chưa khớp.");
-        if (dao.emailExists(email)) throw new IllegalArgumentException("Email đã được sử dụng.");
-        dao.register(name, email, phone, password);
-        s.sendRedirect(r.getContextPath() + "/login?registered=1");
-        return;
+      if ("/register".equals(path)) {
+        handleRegister(request, response);
+      } else {
+        handleLogin(request, response);
       }
-      User u = dao.findByEmail(email);
-      if (u == null || !Passwords.matches(password, u.getPasswordHash()))
-        throw new IllegalArgumentException("Email hoặc mật khẩu không đúng.");
-      String target = (String) r.getSession().getAttribute("returnTo");
-      AuthUtil.clear(r);
-      AuthUtil.setUser(r, u);
-      if (target == null
-          || !(target.startsWith("/" + u.getRole() + "/")
-              || u.getRole().equals("manager") && target.startsWith("/employee/")))
-        target = "/" + u.getRole() + "/home";
-      s.sendRedirect(r.getContextPath() + target);
-      return;
     } catch (IllegalArgumentException e) {
-      r.setAttribute("error", e.getMessage());
+      response.setStatus(400);
+      request.setAttribute("error", e.getMessage());
+      doGet(request, response);
     } catch (SQLException e) {
-      log("Lỗi kết nối hoặc thao tác tài khoản", e);
-      s.setStatus(503);
-      r.setAttribute("error", "Chưa kết nối được dữ liệu. Kiểm tra SQL Server và db.properties.");
+      problem(request, response, e);
     }
-    doGet(r, s);
+  }
+
+  private void handleRegister(HttpServletRequest request, HttpServletResponse response)
+      throws SQLException, IOException {
+    String email = ParamUtil.text(request, "email");
+    String password = request.getParameter("password");
+    String fullName = ParamUtil.text(request, "full_name");
+    String phone = ParamUtil.text(request, "phone");
+    String address = ParamUtil.text(request, "address");
+    String vehicle = ParamUtil.text(request, "vehicle");
+    String variant = ParamUtil.text(request, "variant");
+    boolean fromCar = vehicle.matches("[0-9]{1,9}") && variant.matches("[0-9]{1,9}");
+
+    authService.register(email, password, fullName, phone, address);
+    String redirectUrl = "/login?registered=1";
+    if (fromCar) {
+      redirectUrl += "&vehicle=" + vehicle + "&variant=" + variant;
+    }
+    go(request, response, redirectUrl);
+  }
+
+  private void handleLogin(HttpServletRequest request, HttpServletResponse response)
+      throws SQLException, IOException {
+    String email = ParamUtil.text(request, "email");
+    String password = request.getParameter("password");
+    String vehicle = ParamUtil.text(request, "vehicle");
+    String variant = ParamUtil.text(request, "variant");
+    boolean fromCar = vehicle.matches("[0-9]{1,9}") && variant.matches("[0-9]{1,9}");
+
+    User user = authService.login(email, password);
+    AuthUtil.signIn(request, user);
+    if (fromCar && "customer".equals(user.getRole())) {
+      go(request, response, "/customer/checkout?variant=" + variant);
+    } else {
+      go(request, response, AuthUtil.home(user));
+    }
   }
 }
