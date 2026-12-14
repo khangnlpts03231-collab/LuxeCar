@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<!-- Phụ trách: Trần Ngọc Diễm Huyền. -->
+<jsp:include page="header.jsp"><jsp:param name="title" value="Khách hàng"/></jsp:include>
+<section class="wrap manage"><div class="manage-heading"><div><p class="eyebrow">LUXEMOTOR · HỒ SƠ KHÁCH</p><h1>Khách hàng</h1><p>Tra cứu thông tin liên hệ và mở nhanh lịch sử mua xe.</p></div><span class="page-stamp">Chỉ xem thông tin</span></div>
+<form class="panel search-panel" method="get" action="${base}/manager/customers"><div class="search-primary"><label>Tên, email, số điện thoại hoặc CCCD<input type="search" name="q" maxlength="100" value="${fn:escapeXml(param.q)}" placeholder="Nhập thông tin khách cần tìm…"></label><button>Tìm khách hàng ↗</button><a class="reset-search" href="${base}/manager/customers">Xóa bộ lọc</a></div></form>
+<div class="panel manage-table"><div class="table-title"><h2>Danh sách khách hàng</h2><span>${pager.total} kết quả · 10 khách/trang</span></div><table><thead><tr><th>Khách hàng</th><th>Liên hệ</th><th>CCCD</th><th>Địa chỉ</th><th>Hóa đơn</th></tr></thead><tbody>
+<c:forEach var="x" items="${customers}"><tr><td><strong><c:out value="${x.fullName}"/></strong><small>KH-${x.id}</small></td><td><c:out value="${x.phone}"/><small><c:out value="${x.email}"/></small></td><td><c:out value="${empty x.cccd?'Chưa bổ sung':x.cccd}"/></td><td><c:out value="${x.address}"/></td><td><c:url var="ordersUrl" value="/employee/bills"><c:param name="q" value="${x.email}"/></c:url><a class="action-link" href="${fn:escapeXml(ordersUrl)}">${x.orders} hóa đơn ↗</a></td></tr></c:forEach>
+<c:if test="${empty customers}"><tr><td colspan="5" class="empty-state">Không tìm thấy khách phù hợp. Thử tìm bằng số điện thoại hoặc email.</td></tr></c:if></tbody></table><jsp:include page="pagination.jsp"/></div></section>
+<jsp:include page="footer.jsp"/>
